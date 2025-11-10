@@ -1,7 +1,4 @@
-# nvim-config
-Neovim config with plugins. In LUA and now _extra_ [Lazy](http://www.lazyvim.org/)
+# 💤 LazyVim
 
-## Install
-Copy nvim folder to `~/.config/`
-
-`Requires neovim`
+A starter template for [LazyVim](https://github.com/LazyVim/LazyVim).
+Refer to the [documentation](https://lazyvim.github.io/installation) to get started.
