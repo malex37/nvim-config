@@ -131,6 +131,113 @@ return {
             },
           },
         },
+        ruff = {
+          cmd_env = { RUFF_TRACE = "messages" },
+          init_options = {
+            settings = {
+              logLevel = "error",
+            },
+          },
+          keys = {
+            {
+              "<leader>co",
+              LazyVim.lsp.action["source.organizeImports"],
+              desc = "Organize Imports",
+            },
+          },
+        },
+        ruff_lsp = {
+          keys = {
+            {
+              "<leader>co",
+              LazyVim.lsp.action["source.organizeImports"],
+              desc = "Organize Imports",
+            },
+          },
+        },
+        basedpyright = {
+          before_init = function(_, config)
+            local path = require("lspconfig.util").path
+
+            -- Function to search upwards for venv
+            local function find_venv(start_dir)
+              local current = start_dir
+              local home = vim.loop.os_homedir()
+
+              while current and current ~= "/" and current ~= home do
+                for _, venv_name in ipairs({ ".venv", "venv" }) do
+                  for _, python_name in ipairs({ "python", "python3" }) do
+                    local venv_path = path.join(current, venv_name, "bin", python_name)
+                    if vim.fn.filereadable(venv_path) == 1 then
+                      return current, venv_path
+                    end
+                  end
+                end
+                -- Move up one directory
+                current = path.dirname(current)
+              end
+              return nil, nil
+            end
+
+            -- Function to find workspace package src directories
+            local function find_workspace_src_dirs(workspace_root)
+              local src_dirs = {}
+              local packages_dir = path.join(workspace_root, "packages")
+
+              if vim.fn.isdirectory(packages_dir) == 1 then
+                local handle = vim.loop.fs_scandir(packages_dir)
+                if handle then
+                  while true do
+                    local name, type = vim.loop.fs_scandir_next(handle)
+                    if not name then break end
+
+                    if type == "directory" then
+                      local pkg_src = path.join(packages_dir, name, "src")
+                      if vim.fn.isdirectory(pkg_src) == 1 then
+                        table.insert(src_dirs, pkg_src)
+                      end
+                    end
+                  end
+                end
+              end
+
+              return src_dirs
+            end
+
+            -- Start searching from root_dir or current working directory
+            local start_dir = config.root_dir or vim.fn.getcwd()
+            local workspace_root, python_path = find_venv(start_dir)
+
+            if python_path then
+              config.settings.python = config.settings.python or {}
+              config.settings.python.pythonPath = python_path
+            end
+
+            -- Add workspace package src directories to extraPaths
+            if workspace_root then
+              local src_dirs = find_workspace_src_dirs(workspace_root)
+              if #src_dirs > 0 then
+                config.settings.basedpyright = config.settings.basedpyright or {}
+                config.settings.basedpyright.analysis = config.settings.basedpyright.analysis or {}
+                config.settings.basedpyright.analysis.extraPaths = src_dirs
+              end
+            end
+          end,
+          settings = {
+            basedpyright = {
+              analysis = {
+                typeCheckingMode = "basic",
+                autoSearchPaths = true,
+                useLibraryCodeForTypes = true,
+                diagnosticMode = "workspace",
+                autoImportCompletions = true,
+              },
+            },
+          },
+        },
+        pyright = {
+          enabled = false, -- Disable pyright if using basedpyright
+        },
       },
       -- you can do any additional lsp server setup here
       -- return true if you don't want this server to be setup with lspconfig
@@ -143,6 +250,11 @@ return {
         -- end,
         -- Specify * to use this function as a fallback for any server
         -- ["*"] = function(server, opts) end,
+        ["ruff"] = function()
+          Snacks.util.lsp.on({ name = "ruff" }, function(_, client)
+            client.server_capabilities.hoverProvider = false
+          end)
+        end,
       },
     }
     return ret

@@ -8,6 +8,9 @@ return {
     ensure_installed = {
       "stylua",
       "shfmt",
+      "pyright",
+      "basedpyright",
+      "ruff",
     },
   },
   ---@param opts MasonSettings | {ensure_installed: string[]}

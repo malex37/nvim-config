@@ -1,8 +1,18 @@
 return {
   {
     "catppuccin/nvim",
-    lazy = true,
+    lazy = false,
+    priority = 1000,
     name = "catppuccin",
+    -- Apply the colorscheme right after setup() so it uses our opts (flavour +
+    -- color_overrides). Without this, LazyVim (priority 10000) runs first and
+    -- applies `colorscheme catppuccin` before setup() has run, loading catppuccin's
+    -- defaults; our opts land afterwards but the scheme is never re-applied -- which
+    -- is why `:CatppuccinCompile` (which re-applies it) was needed on every launch.
+    config = function(_, opts)
+      require("catppuccin").setup(opts)
+      vim.cmd.colorscheme("catppuccin")
+    end,
     opts = {
       flavour = "latte",
       color_overrides = {
